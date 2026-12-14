@@ -21,7 +21,7 @@ def list_sightings():
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
-               if risk_level:
+                if risk_level:
                     cur.execute(
                         "SELECT id, object_code, orbit_sector, risk_level, detected_by, created_at "
                         "FROM sightings "
