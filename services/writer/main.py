@@ -31,7 +31,7 @@ def health():
 
 # opening connection to database and executing query to save records
 @app.post("/", status_code=201)
-def register_sighting(item: SightingIn):
+def register_sighting(sighting: SightingIn):
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
@@ -44,10 +44,12 @@ def register_sighting(item: SightingIn):
                 row = cur.fetchone()
             conn.commit()
         return {
-            "status": "created",
+            "status": "registered",
             "written_by_instance": INSTANCE_ID,
             "id": row[0],
-            "content": item.content,
+            "object_code": sighting.object_code,
+            "orbit_sector": sighting.orbit_sector,
+            "risk_level": sighting.risk_level,
             "created_at": row[1].isoformat(),
         }
     except Exception as exc:
