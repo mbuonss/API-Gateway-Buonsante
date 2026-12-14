@@ -5,12 +5,14 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 # instance for FastAPI and get the hostname of the Docker container for logging
-app = FastAPI(title="Writer Microservice")
+app = FastAPI(title="Space Debris Writer Service")
 INSTANCE_ID = socket.gethostname()
 
 
-class ItemIn(BaseModel):
-    content: str
+class SightingIn(BaseModel):
+    object_code: str
+    orbit_sector: str
+    risk_level: str
 
 
 def get_connection():
@@ -25,18 +27,19 @@ def get_connection():
 #in order to check if container is still working and ready
 @app.get("/health")
 def health():
-    return {"status": "healthy", "instance": INSTANCE_ID}
+    return {"status": "healthy", "service": "writer", "instance": INSTANCE_ID}
 
 # opening connection to database and executing query to save records
 @app.post("/", status_code=201)
-def create_item(item: ItemIn):
+def register_sighting(item: SightingIn):
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "INSERT INTO items (content, created_by) "
-                    "VALUES (%s, %s) RETURNING id, created_at;",
-                    (item.content, INSTANCE_ID),
+                    "INSERT INTO sightings (object_code, orbit_sector, risk_level, detected_by) "
+                    "VALUES (%s, %s, %s, %s) "
+                    "RETURNING id, created_at;",
+                    (sighting.object_code, sighting.orbit_sector, sighting.risk_level, INSTANCE_ID),
                 )
                 row = cur.fetchone()
             conn.commit()
