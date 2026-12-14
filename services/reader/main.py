@@ -1,7 +1,7 @@
 import os
 import socket
 import psycopg2
-from fastapi import FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel
 
 # instance for FastAPI and get the hostname of the Docker container for logging
@@ -17,13 +17,13 @@ def get_connection():
     )
 
 @app.get("/")
-def list_sightings():
+def list_sightings(risk_level: str | None = None):
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
                 if risk_level:
                     cur.execute(
-                        "SELECT id, object_code, orbit_sector, risk_level, detected_by, created_at "
+                        "SELECT id, object_code, orbit_sector, risk_level, detected_by, detected_at "
                         "FROM sightings "
                         "WHERE risk_level = %s "
                         "ORDER BY id DESC LIMIT 50;",
@@ -31,7 +31,7 @@ def list_sightings():
                     )
                 else:
                     cur.execute(
-                        "SELECT id, object_code, orbit_sector, risk_level, detected_by, created_at "
+                        "SELECT id, object_code, orbit_sector, risk_level, detected_by, detected_at"
                         "FROM sightings "
                         "ORDER BY id DESC LIMIT 50;"
                     )

@@ -7,5 +7,7 @@ CREATE TABLE IF NOT EXISTS sightings (
     detected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-INSERT INTO sightings (content, created_by)
-VALUES ('Initial bootstrap record', 'system-init');
+INSERT INTO sightings (object_code, orbit_sector, risk_level, detected_by)
+VALUES
+    ('COSMOS-2251-DEB', 'LEO-790km', 'HIGH', 'telescope-bootstrap'),
+    ('STARLINK-3041', 'LEO-550km', 'LOW', 'telescope-bootstrap');
