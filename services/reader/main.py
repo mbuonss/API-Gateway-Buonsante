@@ -16,6 +16,16 @@ def get_connection():
         password=os.getenv("DB_PASS", "cloudpass"),
     )
 
+@app.get("/health")
+def health():
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1;")
+        return {"status": "healthy", "service": "reader", "instance": INSTANCE_ID}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
 @app.get("/")
 def list_sightings(risk_level: str | None = None):
     try:
