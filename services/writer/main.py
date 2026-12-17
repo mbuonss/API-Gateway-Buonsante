@@ -38,7 +38,7 @@ def register_sighting(sighting: SightingIn):
                 cur.execute(
                     "INSERT INTO sightings (object_code, orbit_sector, risk_level, detected_by) "
                     "VALUES (%s, %s, %s, %s) "
-                    "RETURNING id, created_at;",
+                    "RETURNING id, detected_at;",
                     (sighting.object_code, sighting.orbit_sector, sighting.risk_level, INSTANCE_ID),
                 )
                 row = cur.fetchone()

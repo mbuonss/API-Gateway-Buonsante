@@ -1,5 +1,6 @@
 import os
 import socket
+import time
 import psycopg2
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel
@@ -41,7 +42,7 @@ def list_sightings(risk_level: str | None = None):
                     )
                 else:
                     cur.execute(
-                        "SELECT id, object_code, orbit_sector, risk_level, detected_by, detected_at"
+                        "SELECT id, object_code, orbit_sector, risk_level, detected_by, detected_at "
                         "FROM sightings "
                         "ORDER BY id DESC LIMIT 50;"
                     )
@@ -71,7 +72,7 @@ def list_sightings(risk_level: str | None = None):
 
 def _kill_process():
     time.sleep(0.2)
-    os.exit(1)
+    os._exit(1)
 
 
 @app.post("/api/crash")
