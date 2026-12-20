@@ -1,1 +1,45 @@
-a
+
+docker compose up -d --build
+
+powershell -ExecutionPolicy Bypass -File .\demo.ps1
+
+
+- FASE 1: AVVIO PULITO DEI 6 CONTAINER -
+#azzerare
+docker compose down -v
+
+#avviare i sei container
+docker compose up -d
+
+#riavvio kong dopo 5 secondi
+Start-Sleep -Seconds 5
+docker compose restart kong
+Start-Sleep -Seconds 4
+docker compose ps #verificare che tutti i container siano up
+
+
+- FASE 2: SICUREZZA PERIMETRALE (AUTENTICAZIONE API KEY -> 401) -
+curl.exe -i http://localhost:8000/api/sightings
+curl.exe -i -H "apikey: chiave-errata" http://localhost:8000/api/sightings
+
+
+- FASE 3: LETTURA E BILANCIAMENTO ROUND-ROBIN (GET -> 200) -
+curl.exe -H "apikey: exam-secret-key-2027" http://localhost:8000/api/sightings
+curl.exe -H "apikey: exam-secret-key-2027" http://localhost:8000/api/sightings
+
+
+- FASE 4: SCRITTURA E PERSISTENZA SU POSTGRESQL (POST + GET) -
+'{"object_code":"ISS-ZARYA","orbit_sector":"LEO-408km","risk_level":"MEDIUM"}' | curl.exe -X POST http://localhost:8000/api/sightings -H "apikey: exam-secret-key-2027" -H "Content-Type: application/json" --data-binary "@-"
+curl.exe -H "apikey: exam-secret-key-2027" http://localhost:8000/api/sightings
+
+
+- FASE 5: TRAFFIC SHAPING / RATE LIMITING (MAX 5 REQ/MIN -> 429) -
+#invio 6 richieste e supero limite di 5 richieste al minuto, sesta richiesta 429 Too Many Requests
+1..6 | ForEach-Object { curl.exe -s -o NUL -w "%{http_code} " -H "apikey: exam-secret-key-2027" http://localhost:8000/api/sightings }
+
+
+- FASE 6: FAULT TOLERANCE & SELF-HEALING 60s -
+curl.exe -X POST -H "apikey: exam-secret-key-2027" http://localhost:8000/api/crash
+curl.exe -H "apikey: exam-secret-key-2027" http://localhost:8000/api/sightings
+Start-Sleep -Seconds 3
+docker compose ps

@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Space Debris Tracker</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: #0b1020;
+            color: #e6ecff;
+            line-height: 1.45;
+            padding: 24px;
+        }
+        .container {
+            max-width: 1020px;
+            margin: 0 auto;
+            display: grid;
+            gap: 18px;
+        }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #223055;
+            padding-bottom: 14px;
+        }
+        h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.3px; }
+        h2 { margin: 0 0 12px; font-size: 1.05rem; color: #b9c8ff; }
+        .subtitle { margin: 2px 0 0; font-size: 0.9rem; color: #8ea0c8; }
+
+        .card {
+            background: #131b33;
+            border: 1px solid #223055;
+            border-radius: 10px;
+            padding: 18px;
+        }
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .grid-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            align-items: end;
+        }
+        label {
+            display: block;
+            font-size: 0.8rem;
+            color: #9cb0dd;
+            margin-bottom: 4px;
+        }
+        input, select {
+            width: 100%;
+            padding: 9px 11px;
+            border-radius: 6px;
+            border: 1px solid #304478;
+            background: #0b1020;
+            color: #e6ecff;
+            font-size: 0.95rem;
+        }
+        input:focus, select:focus { outline: 2px solid #38bdf8; border-color: transparent; }
+
+        button {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 6px;
+            background: #2563eb;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+        }
+        button:hover { background: #1d4ed8; }
+        button:disabled { opacity: 0.55; cursor: not-allowed; }
+        button.danger { background: #dc2626; }
+        button.danger:hover { background: #b91c1c; }
+        button.secondary { background: #334155; }
+        button.secondary:hover { background: #475569; }
+
+        .pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: #1e293b;
+            color: #cbd5e1;
+            border: 1px solid #334155;
+        }
+        .pill.ok { background: #064e3b; color: #6ee7b7; border-color: #10b981; }
+        .pill.warn { background: #78350f; color: #fcd34d; border-color: #f59e0b; }
+        .pill.err { background: #7f1d1d; color: #fca5a5; border-color: #ef4444; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        .notice {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            display: none;
+        }
+        .notice.show { display: block; }
+        .notice.ok { background: #052e23; border: 1px solid #10b981; color: #a7f3d0; }
+        .notice.err { background: #3f1318; border: 1px solid #ef4444; color: #fecaca; }
+        .notice.warn { background: #3a260a; border: 1px solid #f59e0b; color: #fde68a; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px;
+            font-size: 0.92rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 9px 10px;
+            border-bottom: 1px solid #1e2b4e;
+        }
+        th { color: #9cb0dd; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        tbody tr:hover { background: #192442; }
+        .empty { color: #8ea0c8; text-align: center; padding: 18px; }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+        }
+        .chip {
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+        .chip.c200 { background: #065f46; color: #a7f3d0; }
+        .chip.c429 { background: #991b1b; color: #fecaca; }
+        .chip.other { background: #92400e; color: #fde68a; }
+
+        .split {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 18px;
+        }
+        .hint { font-size: 0.82rem; color: #8ea0c8; margin-top: 8px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>Space Debris Tracker</h1>
+<!--            <p class="subtitle">Accesso ai microservizi tramite Kong API Gateway (<span class="mono">/api/*</span>)</p>-->
+        </div>
+        <span id="statusPill" class="pill">In attesa</span>
+    </header>
+
+    <!-- 1. API KEY -->
+    <section class="card">
+        <h2>1. Autenticazione (API Key)</h2>
+        <div class="row">
+            <div style="flex: 1; min-width: 240px;">
+                <input id="apiKeyInput" type="text" autocomplete="off" placeholder="Inserisci la API key per chiamare Kong" />
+            </div>
+            <button id="btnClearKey" type="button" class="secondary">Svuota</button>
+        </div>
+<!--        <p class="hint">La chiave non è scritta nel codice del frontend: prova a lasciare vuoto o scrivere una chiave errata per vedere il blocco <strong>401</strong> di Kong.</p>-->
+    </section>
+
+    <!-- 2. CATALOGO E LOAD BALANCING -->
+    <section class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+            <h2 style="margin: 0;">2. Catalogo detriti spaziali (GET /api/sightings)</h2>
+            <div class="row">
+                <span class="pill">Servito da: <strong id="servedByBadge" class="mono">-</strong></span>
+                <span class="pill">Oggetti: <strong id="countBadge">0</strong></span>
+            </div>
+        </div>
+
+        <div class="row">
+            <div style="width: 180px;">
+                <select id="riskFilter" aria-label="Filtra per livello di rischio">
+                    <option value="">Tutti i livelli</option>
+                    <option value="LOW">Solo LOW</option>
+                    <option value="MEDIUM">Solo MEDIUM</option>
+                    <option value="HIGH">Solo HIGH</option>
+                </select>
+            </div>
+            <button id="btnRefresh" type="button">Aggiorna catalogo</button>
+        </div>
+
+        <div id="catalogNotice" class="notice"></div>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Codice oggetto</th>
+                    <th>Settore orbitale</th>
+                    <th>Rischio</th>
+                    <th>Rilevato da</th>
+                    <th>Data</th>
+                </tr>
+                </thead>
+                <tbody id="sightingsBody">
+                <tr><td colspan="6" class="empty">Inserisci la API key e clicca "Aggiorna catalogo".</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="hint">Cliccando più volte "Aggiorna catalogo", l'etichetta <strong>Servito da</strong> cambia colore e ID mostrando il load balancing round-robin sulle 3 repliche reader.</p>
+    </section>
+
+    <!-- 3. NUOVO AVVISTAMENTO -->
+    <section class="card">
+        <h2>3. Registra nuovo avvistamento (POST /api/sightings)</h2>
+        <form id="addForm" class="grid-form">
+            <div>
+                <label for="objectCode">Codice oggetto</label>
+                <input id="objectCode" type="text" required placeholder="es. ISS-ZARYA" />
+            </div>
+            <div>
+                <label for="orbitSector">Settore orbitale</label>
+                <input id="orbitSector" type="text" required placeholder="es. LEO-408km" />
+            </div>
+            <div>
+                <label for="riskLevel">Livello di rischio</label>
+                <select id="riskLevel">
+                    <option value="LOW">LOW</option>
+                    <option value="MEDIUM" selected>MEDIUM</option>
+                    <option value="HIGH">HIGH</option>
+                </select>
+            </div>
+            <div>
+                <button id="btnAdd" type="submit" style="width: 100%;">Aggiungi avvistamento</button>
+            </div>
+        </form>
+        <div id="addNotice" class="notice"></div>
+    </section>
+
+    <!-- 4. TEST RAPIDI DEMO -->
+    <section class="split">
+        <div class="card">
+            <h2>4. Fault Tolerance (POST /api/crash)</h2>
+            <button id="btnCrash" type="button" class="danger">Simula crash replica + 6 GET</button>
+<!--            <p class="hint">Endpoint solo di test per la demo: abbatte una replica reader e invia subito 6 letture per verificare la continuità del servizio.</p>-->
+            <div id="crashNotice" class="notice"></div>
+            <div id="crashChips" class="chips"></div>
+        </div>
+
+        <div class="card">
+            <h2>5. Rate Limiting (25 chiamate di fila)</h2>
+            <button id="btnBurst" type="button">Lancia raffica (25 GET)</button>
+            <p class="hint" id="burstSummary">Con limite 20 richieste/minuto, le chiamate in eccesso ricevono <strong>429</strong> da Kong.</p>
+            <div id="burstChips" class="chips"></div>
+        </div>
+    </section>
+</div>
+
+<script>
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const statusPill = document.getElementById("statusPill");
+    const servedByBadge = document.getElementById("servedByBadge");
+    const countBadge = document.getElementById("countBadge");
+    const riskFilter = document.getElementById("riskFilter");
+    const sightingsBody = document.getElementById("sightingsBody");
+    const catalogNotice = document.getElementById("catalogNotice");
+    const addNotice = document.getElementById("addNotice");
+    const crashNotice = document.getElementById("crashNotice");
+    const crashChips = document.getElementById("crashChips");
+    const burstChips = document.getElementById("burstChips");
+    const burstSummary = document.getElementById("burstSummary");
+
+    // Assegna un colore fisso a ogni replica vista, così la rotazione si nota subito
+    const replicaColors = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24"];
+    const instanceColorMap = new Map();
+
+    function getReplicaColor(instanceId) {
+        if (!instanceColorMap.has(instanceId)) {
+            const color = replicaColors[instanceColorMap.size % replicaColors.length];
+            instanceColorMap.set(instanceId, color);
+        }
+        return instanceColorMap.get(instanceId);
+    }
+
+    function buildHeaders(extra = {}) {
+        const headers = { ...extra };
+        const key = apiKeyInput.value.trim();
+        if (key) headers["apikey"] = key;
+        return headers;
+    }
+
+    function setGlobalStatus(text, kind) {
+        statusPill.textContent = text;
+        statusPill.className = "pill" + (kind ? " " + kind : "");
+    }
+
+    function showNotice(el, text, kind) {
+        el.textContent = text;
+        el.className = "notice show " + kind;
+    }
+
+    function hideNotice(el) {
+        el.className = "notice";
+        el.textContent = "";
+    }
+
+    function riskPillClass(level) {
+        const up = String(level || "").toUpperCase();
+        if (up === "HIGH") return "pill err";
+        if (up === "MEDIUM") return "pill warn";
+        return "pill ok";
+    }
+
+    function formatDate(iso) {
+        try {
+            return new Date(iso).toLocaleString("it-IT");
+        } catch {
+            return iso || "-";
+        }
+    }
+
+    function renderRows(sightings) {
+        sightingsBody.innerHTML = "";
+        if (!sightings || sightings.length === 0) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 6;
+            td.className = "empty";
+            td.textContent = "Nessun detrito trovato.";
+            tr.appendChild(td);
+            sightingsBody.appendChild(tr);
+            return;
+        }
+
+        for (const s of sightings) {
+            const tr = document.createElement("tr");
+
+            const tdId = document.createElement("td");
+            tdId.className = "mono";
+            tdId.textContent = s.id;
+
+            const tdCode = document.createElement("td");
+            tdCode.className = "mono";
+            tdCode.textContent = s.object_code;
+
+            const tdOrbit = document.createElement("td");
+            tdOrbit.textContent = s.orbit_sector;
+
+            const tdRisk = document.createElement("td");
+            const pill = document.createElement("span");
+            pill.className = riskPillClass(s.risk_level);
+            pill.textContent = s.risk_level;
+            tdRisk.appendChild(pill);
+
+            const tdDet = document.createElement("td");
+            tdDet.textContent = s.detected_by || "-";
+
+            const tdDate = document.createElement("td");
+            tdDate.textContent = formatDate(s.created_at);
+
+            tr.append(tdId, tdCode, tdOrbit, tdRisk, tdDet, tdDate);
+            sightingsBody.appendChild(tr);
+        }
+    }
+
+    function renderErrorMessage(status, data) {
+        if (status === 401) return "HTTP 401: accesso negato da Kong (API key mancante o non valida).";
+        if (status === 429) return "HTTP 429: limite di richieste al minuto superato (rate limiting attivo).";
+        const detail = (data && (data.message || data.detail)) || "errore inatteso";
+        return `HTTP ${status}: ${detail}`;
+    }
+
+    async function loadSightings() {
+        hideNotice(catalogNotice);
+        const risk = riskFilter.value;
+        const url = risk ? `/api/sightings?risk_level=${encodeURIComponent(risk)}` : "/api/sightings";
+
+        try {
+            const res = await fetch(url, { headers: buildHeaders() });
+            const data = await res.json().catch(() => null);
+
+            if (!res.ok) {
+                const msg = renderErrorMessage(res.status, data);
+                showNotice(catalogNotice, msg, res.status === 429 ? "warn" : "err");
+                setGlobalStatus(`HTTP ${res.status}`, res.status === 429 ? "warn" : "err");
+                if (res.status === 401) {
+                    servedByBadge.textContent = "-";
+                    servedByBadge.style.color = "";
+                    countBadge.textContent = "0";
+                    renderRows([]);
+                }
+                return;
+            }
+
+            const instance = data.served_by || "-";
+            servedByBadge.textContent = instance;
+            servedByBadge.style.color = getReplicaColor(instance);
+            countBadge.textContent = data.count ?? 0;
+            renderRows(data.sightings);
+            setGlobalStatus("HTTP 200 OK", "ok");
+        } catch (err) {
+            showNotice(catalogNotice, "Errore di connessione al gateway: " + err.message, "err");
+            setGlobalStatus("Offline", "err");
+        }
+    }
+
+    async function addSighting(event) {
+        event.preventDefault();
+        hideNotice(addNotice);
+
+        const object_code = document.getElementById("objectCode").value.trim();
+        const orbit_sector = document.getElementById("orbitSector").value.trim();
+        const risk_level = document.getElementById("riskLevel").value;
+        if (!object_code || !orbit_sector) return;
+
+        const btn = document.getElementById("btnAdd");
+        btn.disabled = true;
+
+        try {
+            const res = await fetch("/api/sightings", {
+                method: "POST",
+                headers: buildHeaders({ "Content-Type": "application/json" }),
+                body: JSON.stringify({ object_code, orbit_sector, risk_level }),
+            });
+            const data = await res.json().catch(() => null);
+
+            if (!res.ok) {
+                showNotice(addNotice, renderErrorMessage(res.status, data), res.status === 429 ? "warn" : "err");
+                setGlobalStatus(`HTTP ${res.status}`, res.status === 429 ? "warn" : "err");
+                return;
+            }
+
+            const writerInfo = data && data.written_by_instance ? ` (replica writer: ${data.written_by_instance})` : "";
+            showNotice(addNotice, `Oggetto ${object_code} salvato correttamente${writerInfo}.`, "ok");
+            document.getElementById("objectCode").value = "";
+            document.getElementById("orbitSector").value = "";
+            await loadSightings();
+        } catch (err) {
+            showNotice(addNotice, "Errore di connessione: " + err.message, "err");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function triggerCrash() {
+        const btn = document.getElementById("btnCrash");
+        btn.disabled = true;
+        crashChips.innerHTML = "";
+        hideNotice(crashNotice);
+
+        try {
+            const res = await fetch("/api/crash", {
+                method: "POST",
+                headers: buildHeaders(),
+            });
+            const data = await res.json().catch(() => null);
+
+            if (!res.ok) {
+                showNotice(crashNotice, renderErrorMessage(res.status, data), res.status === 429 ? "warn" : "err");
+                setGlobalStatus(`HTTP ${res.status}`, res.status === 429 ? "warn" : "err");
+                return;
+            }
+
+            const crashed = (data && data.crashed_instance) || "sconosciuta";
+            showNotice(crashNotice, `Crash inviato alla replica ${crashed}. Verifico 6 GET consecutive...`, "warn");
+
+            let okCount = 0;
+            for (let i = 1; i <= 6; i++) {
+                const gRes = await fetch("/api/sightings", { headers: buildHeaders() });
+                const gData = await gRes.json().catch(() => null);
+
+                const chip = document.createElement("span");
+                chip.className = "chip " + (gRes.status === 200 ? "c200" : gRes.status === 429 ? "c429" : "other");
+                const srv = gData && gData.served_by ? ` · ${gData.served_by}` : "";
+                chip.textContent = `#${i} ${gRes.status}${srv}`;
+                crashChips.appendChild(chip);
+
+                if (gRes.status === 200) okCount++;
+                await new Promise((r) => setTimeout(r, 300));
+            }
+
+            if (okCount === 6) {
+                showNotice(crashNotice, `Replica ${crashed} abbattuta: 6/6 GET andate a buon fine sulle altre repliche attive.`, "ok");
+            } else {
+                showNotice(crashNotice, `Replica ${crashed} abbattuta: ${okCount}/6 GET riuscite (vedi codici sotto).`, "warn");
+            }
+        } catch (err) {
+            showNotice(crashNotice, "Errore di connessione: " + err.message, "err");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function runBurst() {
+        const btn = document.getElementById("btnBurst");
+        btn.disabled = true;
+        burstChips.innerHTML = "";
+        let ok = 0;
+        let blocked = 0;
+        let other = 0;
+
+        for (let i = 1; i <= 25; i++) {
+            try {
+                const res = await fetch("/api/sightings", { headers: buildHeaders() });
+                const chip = document.createElement("span");
+                if (res.status === 200) {
+                    ok++;
+                    chip.className = "chip c200";
+                } else if (res.status === 429) {
+                    blocked++;
+                    chip.className = "chip c429";
+                } else {
+                    other++;
+                    chip.className = "chip other";
+                }
+                chip.textContent = res.status;
+                chip.title = `Chiamata #${i}: HTTP ${res.status}`;
+                burstChips.appendChild(chip);
+            } catch {
+                other++;
+                const chip = document.createElement("span");
+                chip.className = "chip other";
+                chip.textContent = "ERR";
+                burstChips.appendChild(chip);
+            }
+            burstSummary.textContent = `200 OK: ${ok} | 429 Bloccate: ${blocked}` + (other ? ` | Altro: ${other}` : "");
+        }
+
+        if (blocked > 0) setGlobalStatus("Rate limit verificato (429)", "warn");
+        btn.disabled = false;
+    }
+
+    document.getElementById("btnClearKey").addEventListener("click", () => {
+        apiKeyInput.value = "";
+        apiKeyInput.focus();
+    });
+    document.getElementById("btnRefresh").addEventListener("click", loadSightings);
+    riskFilter.addEventListener("change", loadSightings);
+    document.getElementById("addForm").addEventListener("submit", addSighting);
+    document.getElementById("btnCrash").addEventListener("click", triggerCrash);
+    document.getElementById("btnBurst").addEventListener("click", runBurst);
+</script>
+</body>
+</html>

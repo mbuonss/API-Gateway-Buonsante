@@ -15,10 +15,11 @@ while ($true) {
     Write-Host " [4] Scrittura su writer-service e persistenza PostgreSQL"
     Write-Host " [5] Fault Tolerance & Self-Healing (simulazione /api/crash)"
     Write-Host " [6] Rate Limiting: raffica di richieste oltre la soglia (429)"
-    Write-Host " [7] Mostra stato attuale dei container (docker compose ps)"
+    Write-Host " [7] Test isolamento rete (prova a saltare Kong)"
+    Write-Host " [8] Mostra stato attuale dei container (docker compose ps)"
     Write-Host " [0] Esci"
 
-    $raw = Read-Host "`nSeleziona uno scenario (0-7)"
+    $raw = Read-Host "`nSeleziona uno scenario (0-8)"
     if ($null -eq $raw) { exit 0 }
     $choice = $raw.Trim()
 
@@ -31,11 +32,7 @@ while ($true) {
         "1" {
             Show-Header "1. AVVIO PULITO DELLO STACK (DOCKER COMPOSE)"
             docker compose down -v
-            docker compose up -d
-            Write-Host "Attesa inizializzazione PostgreSQL e microservizi (5s)..." -ForegroundColor DarkGray
-            Start-Sleep -Seconds 5
-            docker compose restart kong
-            Start-Sleep -Seconds 4
+            docker compose up -d --wait
             docker compose ps
         }
         "2" {
@@ -116,11 +113,37 @@ while ($true) {
             Write-Host "`n(Nota: attendi 60 secondi prima di ripetere chiamate autenticate)" -ForegroundColor DarkGray
         }
         "7" {
-            Show-Header "STATO CONTAINER ATTIVI"
+            Show-Header "7. TEST ISOLAMENTO RETE (TENTATIVO DI SALTARE KONG)"
+            $target = "api-gateway-buonsante-project-reader-service-1"
+
+            Write-Host "-> Porte esposte verso il PC da reader-service-1 (deve essere vuoto):" -ForegroundColor Yellow
+            $ports = docker port $target
+            if (-not $ports) {
+                Write-Host "   [OK] Nessuna porta esposta verso l'esterno." -ForegroundColor Green
+            } else {
+                Write-Host "   $ports" -ForegroundColor Red
+            }
+
+            $readerIp = ([string](docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" $target)).Trim()
+            if (-not $readerIp) {
+                Write-Host "`n-> Impossibile leggere l'IP di $target (controlla che il container sia acceso)." -ForegroundColor Red
+            } else {
+                Write-Host "`n-> Tentativo chiamata diretta a http://${readerIp}:8000/api/sightings (senza Kong, senza apikey):" -ForegroundColor Yellow
+                $direct = curl.exe -s --max-time 2 -w "`n%{http_code}" "http://${readerIp}:8000/api/sightings"
+                $code = ([string]($direct | Select-Object -Last 1)).Trim()
+                if ($code -eq "000" -or -not $code) {
+                    Write-Host "   [OK] Connessione rifiutata o scaduta: impossibile saltare Kong." -ForegroundColor Green
+                } else {
+                    Write-Host "   HTTP $code -> $direct" -ForegroundColor Red
+                }
+            }
+        }
+        "8" {
+            Show-Header "8. STATO CONTAINER ATTIVI (DOCKER COMPOSE PS)"
             docker compose ps
         }
         default {
-            Write-Host "Scelta non valida. Inserisci un numero da 0 a 7." -ForegroundColor Red
+            Write-Host "Scelta non valida. Inserisci un numero da 0 a 8." -ForegroundColor Red
         }
     }
 }

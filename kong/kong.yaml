@@ -1,0 +1,74 @@
+_format_version: "3.0"
+_transform: true
+
+upstreams:
+  - name: reader-upstream
+    algorithm: round-robin
+    healthchecks:
+      active:
+        healthy:
+          interval: 2
+          successes: 1
+        unhealthy:
+          interval: 2
+          http_failures: 1
+          tcp_failures: 1
+          timeouts: 1
+        http_path: /health
+      passive:
+        unhealthy:
+          http_failures: 1
+          tcp_failures: 1
+          timeouts: 1
+    targets:
+      - target: reader-service:8000
+        weight: 100
+
+services:
+  - name: reader-svc
+    host: reader-upstream
+    port: 8000
+    protocol: http
+    retries: 2
+    connect_timeout: 2000
+    read_timeout: 5000
+    write_timeout: 5000
+    routes:
+      - name: reader-sightings-route
+        paths:
+          - /api/sightings
+        methods:
+          - GET
+        strip_path: true
+      - name: reader-crash-route
+        paths:
+          - /api/crash
+        methods:
+          - POST
+        strip_path: false
+
+  - name: writer-svc
+    url: http://writer-service:8000
+    retries: 2
+    routes:
+      - name: writer-sightings-route
+        paths:
+          - /api/sightings
+        methods:
+          - POST
+        strip_path: true
+
+consumers:
+  - username: space-agency-client
+    keyauth_credentials:
+      - key: exam-secret-key-2027
+
+plugins:
+  - name: key-auth
+    config:
+      key_names:
+        - apikey
+  - name: rate-limiting
+    config:
+      minute: 20
+      policy: local
