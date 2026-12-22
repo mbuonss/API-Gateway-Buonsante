@@ -9,11 +9,22 @@
         body {
             margin: 0;
             font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-            background: #0b1020;
+            background:
+                    linear-gradient(rgba(11, 16, 32, 0.70), rgba(11, 16, 32, 0.80)),
+                    url("/pics/SpaceDebris.png") center / cover no-repeat fixed;
             color: #e6ecff;
             line-height: 1.45;
             padding: 24px;
         }
+
+        .card {
+            background: rgba(19, 27, 51, 0.86);
+            backdrop-filter: blur(4px);
+            border: 1px solid #223055;
+            border-radius: 10px;
+            padding: 18px;
+        }
+
         .container {
             max-width: 1020px;
             margin: 0 auto;
@@ -162,9 +173,9 @@
         <span id="statusPill" class="pill">In attesa</span>
     </header>
 
-    <!-- 1. API KEY -->
+
     <section class="card">
-        <h2>1. Autenticazione (API Key)</h2>
+        <h2>1. Authentication (API Key)</h2>
         <div class="row">
             <div style="flex: 1; min-width: 240px;">
                 <input id="apiKeyInput" type="text" autocomplete="off" placeholder="Inserisci la API key per chiamare Kong" />
@@ -174,26 +185,26 @@
 <!--        <p class="hint">La chiave non è scritta nel codice del frontend: prova a lasciare vuoto o scrivere una chiave errata per vedere il blocco <strong>401</strong> di Kong.</p>-->
     </section>
 
-    <!-- 2. CATALOGO E LOAD BALANCING -->
+
     <section class="card">
         <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
-            <h2 style="margin: 0;">2. Catalogo detriti spaziali (GET /api/sightings)</h2>
+            <h2 style="margin: 0;">2. Space Debris Catalog</h2>
             <div class="row">
-                <span class="pill">Servito da: <strong id="servedByBadge" class="mono">-</strong></span>
-                <span class="pill">Oggetti: <strong id="countBadge">0</strong></span>
+                <span class="pill">Served by: <strong id="servedByBadge" class="mono">-</strong></span>
+                <span class="pill">Objects: <strong id="countBadge">0</strong></span>
             </div>
         </div>
 
         <div class="row">
             <div style="width: 180px;">
-                <select id="riskFilter" aria-label="Filtra per livello di rischio">
-                    <option value="">Tutti i livelli</option>
-                    <option value="LOW">Solo LOW</option>
-                    <option value="MEDIUM">Solo MEDIUM</option>
-                    <option value="HIGH">Solo HIGH</option>
+                <select id="riskFilter" aria-label="Filters by risk level">
+                    <option value="">All The Levels</option>
+                    <option value="LOW">Only LOW</option>
+                    <option value="MEDIUM">Only MEDIUM</option>
+                    <option value="HIGH">Only HIGH</option>
                 </select>
             </div>
-            <button id="btnRefresh" type="button">Aggiorna catalogo</button>
+            <button id="btnRefresh" type="button">Update Catalogue</button>
         </div>
 
         <div id="catalogNotice" class="notice"></div>
@@ -203,52 +214,52 @@
                 <thead>
                 <tr>
                     <th>ID</th>
-                    <th>Codice oggetto</th>
-                    <th>Settore orbitale</th>
-                    <th>Rischio</th>
-                    <th>Rilevato da</th>
-                    <th>Data</th>
+                    <th>Object Code</th>
+                    <th>Orbital Sector</th>
+                    <th>Risk</th>
+                    <th>Detected by</th>
+                    <th>Date</th>
                 </tr>
                 </thead>
                 <tbody id="sightingsBody">
-                <tr><td colspan="6" class="empty">Inserisci la API key e clicca "Aggiorna catalogo".</td></tr>
+                <tr><td colspan="6" class="empty">Insert the API key and click "Update Catalogue".</td></tr>
                 </tbody>
             </table>
         </div>
-        <p class="hint">Cliccando più volte "Aggiorna catalogo", l'etichetta <strong>Servito da</strong> cambia colore e ID mostrando il load balancing round-robin sulle 3 repliche reader.</p>
+<!--        <p class="hint">Cliccando più volte "Aggiorna catalogo", l'etichetta <strong>Servito da</strong> cambia colore e ID mostrando il load balancing round-robin sulle 3 repliche reader.</p>-->
     </section>
 
-    <!-- 3. NUOVO AVVISTAMENTO -->
+
     <section class="card">
-        <h2>3. Registra nuovo avvistamento (POST /api/sightings)</h2>
+        <h2>3. Register new sighting </h2>
         <form id="addForm" class="grid-form">
             <div>
-                <label for="objectCode">Codice oggetto</label>
-                <input id="objectCode" type="text" required placeholder="es. ISS-ZARYA" />
+                <label for="objectCode">Object Code</label>
+                <input id="objectCode" type="text" required placeholder="e.g., ISS-ZARYA" />
             </div>
             <div>
-                <label for="orbitSector">Settore orbitale</label>
-                <input id="orbitSector" type="text" required placeholder="es. LEO-408km" />
+                <label for="orbitSector">Orbital Sector</label>
+                <input id="orbitSector" type="text" required placeholder="e.g., LEO-408km" />
             </div>
             <div>
-                <label for="riskLevel">Livello di rischio</label>
+                <label for="riskLevel">Risk level</label>
                 <select id="riskLevel">
-                    <option value="LOW">LOW</option>
-                    <option value="MEDIUM" selected>MEDIUM</option>
+                    <option value="LOW" selected>LOW</option>
+                    <option value="MEDIUM">MEDIUM</option>
                     <option value="HIGH">HIGH</option>
                 </select>
             </div>
             <div>
-                <button id="btnAdd" type="submit" style="width: 100%;">Aggiungi avvistamento</button>
+                <button id="btnAdd" type="submit" style="width: 100%;">Add Sighting</button>
             </div>
         </form>
         <div id="addNotice" class="notice"></div>
     </section>
 
-    <!-- 4. TEST RAPIDI DEMO -->
+
     <section class="split">
         <div class="card">
-            <h2>4. Fault Tolerance (POST /api/crash)</h2>
+            <h2>4. Fault Tolerance (crash)</h2>
             <button id="btnCrash" type="button" class="danger">Simula crash replica + 6 GET</button>
 <!--            <p class="hint">Endpoint solo di test per la demo: abbatte una replica reader e invia subito 6 letture per verificare la continuità del servizio.</p>-->
             <div id="crashNotice" class="notice"></div>
@@ -256,9 +267,9 @@
         </div>
 
         <div class="card">
-            <h2>5. Rate Limiting (25 chiamate di fila)</h2>
-            <button id="btnBurst" type="button">Lancia raffica (25 GET)</button>
-            <p class="hint" id="burstSummary">Con limite 20 richieste/minuto, le chiamate in eccesso ricevono <strong>429</strong> da Kong.</p>
+            <h2>5. Rate Limiting (25 consecutive calls)</h2>
+            <button id="btnBurst" type="button">Simulate Burst (25 GET)</button>
+            <p class="hint" id="burstSummary"></p>
             <div id="burstChips" class="chips"></div>
         </div>
     </section>
@@ -278,7 +289,7 @@
     const burstChips = document.getElementById("burstChips");
     const burstSummary = document.getElementById("burstSummary");
 
-    // Assegna un colore fisso a ogni replica vista, così la rotazione si nota subito
+
     const replicaColors = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24"];
     const instanceColorMap = new Map();
 
@@ -334,7 +345,7 @@
             const td = document.createElement("td");
             td.colSpan = 6;
             td.className = "empty";
-            td.textContent = "Nessun detrito trovato.";
+            td.textContent = "No debris found.";
             tr.appendChild(td);
             sightingsBody.appendChild(tr);
             return;
@@ -372,9 +383,9 @@
     }
 
     function renderErrorMessage(status, data) {
-        if (status === 401) return "HTTP 401: accesso negato da Kong (API key mancante o non valida).";
-        if (status === 429) return "HTTP 429: limite di richieste al minuto superato (rate limiting attivo).";
-        const detail = (data && (data.message || data.detail)) || "errore inatteso";
+        if (status === 401) return "HTTP 401: access denied by Kong (missing or invalid API key).";
+        if (status === 429) return "HTTP 429: request limit exceeded (rate limiting active).";
+        const detail = (data && (data.message || data.detail)) || "unexpected error";
         return `HTTP ${status}: ${detail}`;
     }
 
@@ -407,7 +418,7 @@
             renderRows(data.sightings);
             setGlobalStatus("HTTP 200 OK", "ok");
         } catch (err) {
-            showNotice(catalogNotice, "Errore di connessione al gateway: " + err.message, "err");
+            showNotice(catalogNotice, "Error connecting to the gateway: " + err.message, "err");
             setGlobalStatus("Offline", "err");
         }
     }
@@ -439,12 +450,12 @@
             }
 
             const writerInfo = data && data.written_by_instance ? ` (replica writer: ${data.written_by_instance})` : "";
-            showNotice(addNotice, `Oggetto ${object_code} salvato correttamente${writerInfo}.`, "ok");
+            showNotice(addNotice, `Object ${object_code} successfully saved${writerInfo}.`, "ok");
             document.getElementById("objectCode").value = "";
             document.getElementById("orbitSector").value = "";
             await loadSightings();
         } catch (err) {
-            showNotice(addNotice, "Errore di connessione: " + err.message, "err");
+            showNotice(addNotice, "Error connecting to the gateway: " + err.message, "err");
         } finally {
             btn.disabled = false;
         }
@@ -469,8 +480,8 @@
                 return;
             }
 
-            const crashed = (data && data.crashed_instance) || "sconosciuta";
-            showNotice(crashNotice, `Crash inviato alla replica ${crashed}. Verifico 6 GET consecutive...`, "warn");
+            const crashed = (data && data.crashed_instance) || "unknown";
+            showNotice(crashNotice, `Crash sent to replica ${crashed}. Verifying 6 consecutive GET requests...`, "warn");
 
             let okCount = 0;
             for (let i = 1; i <= 6; i++) {
@@ -488,12 +499,12 @@
             }
 
             if (okCount === 6) {
-                showNotice(crashNotice, `Replica ${crashed} abbattuta: 6/6 GET andate a buon fine sulle altre repliche attive.`, "ok");
+                showNotice(crashNotice, `Replica ${crashed} failed: 6/6 GET requests succeeded on other active replicas.`, "ok");
             } else {
-                showNotice(crashNotice, `Replica ${crashed} abbattuta: ${okCount}/6 GET riuscite (vedi codici sotto).`, "warn");
+                showNotice(crashNotice, `Replica ${crashed} failed: ${okCount}/6 GET requests succeeded (see status codes below).`, "warn");
             }
         } catch (err) {
-            showNotice(crashNotice, "Errore di connessione: " + err.message, "err");
+            showNotice(crashNotice, "Connection error: " + err.message, "err");
         } finally {
             btn.disabled = false;
         }
@@ -522,7 +533,7 @@
                     chip.className = "chip other";
                 }
                 chip.textContent = res.status;
-                chip.title = `Chiamata #${i}: HTTP ${res.status}`;
+                chip.title = `Call #${i}: HTTP ${res.status}`;
                 burstChips.appendChild(chip);
             } catch {
                 other++;
@@ -531,10 +542,10 @@
                 chip.textContent = "ERR";
                 burstChips.appendChild(chip);
             }
-            burstSummary.textContent = `200 OK: ${ok} | 429 Bloccate: ${blocked}` + (other ? ` | Altro: ${other}` : "");
+            burstSummary.textContent = `200 OK: ${ok} | 429 Blocked: ${blocked}` + (other ? ` | Altro: ${other}` : "");
         }
 
-        if (blocked > 0) setGlobalStatus("Rate limit verificato (429)", "warn");
+        if (blocked > 0) setGlobalStatus("Rate limit verified (429)", "warn");
         btn.disabled = false;
     }
 
